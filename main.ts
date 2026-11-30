@@ -51,9 +51,10 @@ import { dirname, join } from "node:path";
 // ---------------------------------------------------------------------------
 const MIN_CODE_POINTS = 1;
 const MAX_CODE_POINTS = 140;
+const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR;
 const OUTPUT_PATH =
-  process.env.MAKEFUN_OUTPUT_DIR !== undefined
-    ? join(process.env.MAKEFUN_OUTPUT_DIR, "entry.txt")
+  OUTPUT_DIR !== undefined && OUTPUT_DIR !== ""
+    ? join(OUTPUT_DIR, "entry.txt")
     : "/output/entry.txt";
 
 // ---------------------------------------------------------------------------
@@ -87,10 +88,27 @@ function main(): void {
     throw new Error("entry must not start or end with white space");
   }
 
-  mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, ENTRY, "utf8");
+  try {
+    mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
+    writeFileSync(OUTPUT_PATH, ENTRY, "utf8");
+  } catch (error) {
+    throw new Error(
+      `failed to write entry to ${OUTPUT_PATH}: ` +
+        (error instanceof Error ? error.message : String(error)),
+      { cause: error },
+    );
+  }
 
-  const written = readFileSync(OUTPUT_PATH, "utf8");
+  let written: string;
+  try {
+    written = readFileSync(OUTPUT_PATH, "utf8");
+  } catch (error) {
+    throw new Error(
+      `failed to read back entry from ${OUTPUT_PATH}: ` +
+        (error instanceof Error ? error.message : String(error)),
+      { cause: error },
+    );
+  }
   if (written !== ENTRY) {
     throw new Error("read-back mismatch: entry.txt is not the intended text");
   }
